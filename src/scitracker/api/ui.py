@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 STATIC_DIR = Path(__file__).parent / "static"
+TEMPLATES_DIR = STATIC_DIR / "templates"
 
 # Page address -> file. Scripts and styles of the pages are served under /ui.
 PAGES = {
@@ -35,7 +36,7 @@ router = APIRouter(include_in_schema=False)
 
 def _page(file_name: str) -> Callable[[], FileResponse]:
     def serve() -> FileResponse:
-        return FileResponse(STATIC_DIR / file_name, headers=_PAGE_HEADERS)
+        return FileResponse(TEMPLATES_DIR / file_name, headers=_PAGE_HEADERS)
 
     return serve
 
@@ -46,4 +47,5 @@ for _path, _file in PAGES.items():
 
 def mount_ui(app: FastAPI) -> None:
     app.include_router(router)
-    app.mount("/ui", StaticFiles(directory=STATIC_DIR), name="ui")
+    app.mount("/ui/css", StaticFiles(directory=STATIC_DIR / "css"), name="ui-css")
+    app.mount("/ui/js", StaticFiles(directory=STATIC_DIR / "js"), name="ui-js")
