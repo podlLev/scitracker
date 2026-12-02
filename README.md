@@ -197,7 +197,7 @@ uv run --env-file .env uvicorn scitracker.main:build_app --factory --reload
 python -m scitracker.create_admin
 ```
 
-Реєстрація: `POST /api/v1/auth/register`, вхід: `POST /api/v1/auth/login` повертає токен (30 хв). У Swagger натисніть **Authorize** і вставте токен. Гість лише шукає публікації; користувач керує приватними темами (до 20); адміністратор створює й видаляє публічні.
+Реєстрація: `POST /api/v1/auth/register`, вхід: `POST /api/v1/auth/login` повертає токен (30 хв). У Swagger натисніть **Authorize** і вставте токен. Гість лише шукає публікації; користувач керує приватними темами (до 20); адміністратор створює, змінює (PATCH /api/v1/topics/{id}) і видаляє публічні.
 
 ### Читацький список
 
@@ -205,9 +205,11 @@ python -m scitracker.create_admin
 
 - `POST /api/v1/reading-list` `{publication_id}`: додати публікацію (повтор повертає наявний елемент)
 - `PATCH /api/v1/reading-list/{id}` `{status}`: `to_read` → `reading` → `done`; пропуск статусу дає 409
+- `DELETE /api/v1/reading-list/{id}`: прибрати зі списку разом з історією та нотатками (204)
 - `GET /api/v1/reading-list?status=&cursor=&limit=`: мій список
 - `GET /api/v1/reading-list/{id}/history`: історія змін статусу
 - `POST` і `GET /api/v1/reading-list/{id}/notes`: приватні нотатки
+- `PATCH` і `DELETE /api/v1/reading-list/{id}/notes/{note_id}`: змінити або видалити нотатку
 
 ### Стрічка й аналітика
 
