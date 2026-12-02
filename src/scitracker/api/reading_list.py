@@ -15,6 +15,7 @@ from scitracker.services import reading as service
 router = APIRouter(prefix="/reading-list", tags=["reading-list"])
 
 ItemId = Annotated[int, Path(ge=1, le=MAX_ID)]
+NoteId = Annotated[int, Path(ge=1, le=MAX_ID)]
 
 
 def _uid(user: User) -> int:
@@ -157,6 +158,18 @@ def patch_item(
     return ReadingItemOut.from_domain(item)
 
 
+@router.delete(
+    "/{item_id}",
+    status_code=204,
+    summary="Remove an item from my reading list",
+    description="Its status history and notes are removed too. Someone else's item is a 404.",
+    responses={**PROTECTED, 404: {"model": ProblemDetails}, 422: {"model": ProblemDetails}},
+)
+def delete_item(item_id: ItemId, user: CurrentUser, repositories: Repositories) -> None:
+    service.remove_from_reading_list(repositories.reading, _uid(user), item_id)
+    repositories.commit()
+
+
 @router.get(
     "/{item_id}/history",
     response_model=list[StatusChangeOut],
@@ -183,6 +196,33 @@ def post_note(
     note = service.add_note(repositories.reading, _uid(user), item_id, body.text, now)
     repositories.commit()
     return NoteOut.from_domain(note)
+
+
+@router.patch(
+    "/{item_id}/notes/{note_id}",
+    response_model=NoteOut,
+    summary="Edit a note",
+    responses={**PROTECTED, 404: {"model": ProblemDetails}, 422: {"model": ProblemDetails}},
+)
+def patch_note(
+    item_id: ItemId, note_id: NoteId, body: NoteIn, user: CurrentUser, repositories: Repositories
+) -> NoteOut:
+    note = service.edit_note(repositories.reading, _uid(user), item_id, note_id, body.text)
+    repositories.commit()
+    return NoteOut.from_domain(note)
+
+
+@router.delete(
+    "/{item_id}/notes/{note_id}",
+    status_code=204,
+    summary="Delete a note",
+    responses={**PROTECTED, 404: {"model": ProblemDetails}, 422: {"model": ProblemDetails}},
+)
+def delete_note(
+    item_id: ItemId, note_id: NoteId, user: CurrentUser, repositories: Repositories
+) -> None:
+    service.delete_note(repositories.reading, _uid(user), item_id, note_id)
+    repositories.commit()
 
 
 @router.get(

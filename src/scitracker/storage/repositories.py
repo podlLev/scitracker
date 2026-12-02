@@ -262,6 +262,17 @@ class SqlTopicRepository:
         self._session.flush()  # links in publication_topics go away via ON DELETE CASCADE
         return True
 
+    def update(self, topic: Topic) -> Topic:
+        row: TopicRow | None = (
+            self._session.get(TopicRow, topic.id) if topic.id is not None else None
+        )
+        if row is None:
+            raise RecordNotFoundError("topic does not exist")
+        row.name = topic.name
+        row.query = topic.query
+        self._session.flush()
+        return self._to_domain(row)
+
     def add(self, topic: Topic) -> Topic:
         row = TopicRow(name=topic.name, query=topic.query, owner_id=topic.owner_id)
         self._session.add(row)
@@ -341,6 +352,19 @@ class SqlReadingListRepository:
             stmt = stmt.where(ReadingItemRow.id < after_id)
         return [_item_to_domain(row) for row in self._session.scalars(stmt)]
 
+    def delete(self, item_id: int, user_id: int) -> bool:
+        row = self._session.scalars(
+            select(ReadingItemRow).where(
+                ReadingItemRow.id == item_id, ReadingItemRow.user_id == user_id
+            )
+        ).first()
+        if row is None:
+            return False
+        self._session.delete(row)
+        self._session.flush()  # history and notes go away via ON DELETE CASCADE
+        self._session.expire_all()
+        return True
+
     def history(self, item_id: int) -> list[StatusChange]:
         stmt = (
             select(StatusChangeRow)
@@ -380,6 +404,32 @@ class SqlReadingListRepository:
             )
             for row in self._session.scalars(stmt)
         ]
+
+    def update_note(self, item_id: int, note_id: int, text: str) -> Note | None:
+        row = self._note_row(item_id, note_id)
+        if row is None:
+            return None
+        row.text = text
+        self._session.flush()
+        return Note(
+            id=row.id,
+            reading_item_id=row.reading_item_id,
+            text=row.text,
+            created_at=row.created_at,
+        )
+
+    def delete_note(self, item_id: int, note_id: int) -> bool:
+        row = self._note_row(item_id, note_id)
+        if row is None:
+            return False
+        self._session.delete(row)
+        self._session.flush()
+        return True
+
+    def _note_row(self, item_id: int, note_id: int) -> NoteRow | None:
+        return self._session.scalars(
+            select(NoteRow).where(NoteRow.id == note_id, NoteRow.reading_item_id == item_id)
+        ).first()
 
     def _load(self, item_id: int, user_id: int, *, lock: bool) -> ReadingItem | None:
         stmt = select(ReadingItemRow).where(

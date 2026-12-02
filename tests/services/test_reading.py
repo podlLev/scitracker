@@ -2,15 +2,22 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from scitracker.domain.errors import InvalidStatusTransitionError, RecordNotFoundError
+from scitracker.domain.errors import (
+    InvalidStatusTransitionError,
+    InvalidValueError,
+    RecordNotFoundError,
+)
 from scitracker.domain.status import ReadingStatus
 from scitracker.services.reading import (
     add_note,
     add_to_reading_list,
     change_status,
+    delete_note,
+    edit_note,
     get_history,
     list_notes,
     list_reading_list,
+    remove_from_reading_list,
 )
 from tests.services.fakes import InMemoryReadingListRepository, StubPublicationReader
 
@@ -124,3 +131,45 @@ def test_listing_filters_by_status_and_paginates() -> None:
 def test_listing_requires_a_positive_limit() -> None:
     with pytest.raises(ValueError, match="limit"):
         list_reading_list(InMemoryReadingListRepository(), ALICE, limit=0)
+
+
+def test_removing_deletes_the_item_and_what_belongs_to_it() -> None:
+    repo, pubs = setup()
+    item = add_to_reading_list(repo, pubs, ALICE, 10, T0).item
+    assert item.id is not None
+    change_status(repo, ALICE, item.id, S.READING, T1)
+    add_note(repo, ALICE, item.id, "text", T1)
+    remove_from_reading_list(repo, ALICE, item.id)
+    assert list_reading_list(repo, ALICE).items == []
+    assert repo.history(item.id) == []
+    assert repo.list_notes(item.id) == []
+
+
+def test_removing_a_missing_or_foreign_item_looks_the_same() -> None:
+    repo, pubs = setup()
+    item = add_to_reading_list(repo, pubs, ALICE, 10, T0).item
+    assert item.id is not None
+    with pytest.raises(RecordNotFoundError):
+        remove_from_reading_list(repo, BOB, item.id)
+    with pytest.raises(RecordNotFoundError):
+        remove_from_reading_list(repo, BOB, 999)
+    assert list_reading_list(repo, ALICE).items != []  # Bob's attempt changed nothing
+
+
+def test_editing_and_deleting_a_note_checks_ownership_and_text() -> None:
+    repo, pubs = setup()
+    item = add_to_reading_list(repo, pubs, ALICE, 10, T0).item
+    assert item.id is not None
+    note = add_note(repo, ALICE, item.id, "old", T0)
+    assert note.id is not None
+    assert edit_note(repo, ALICE, item.id, note.id, "  new ").text == "new"
+    with pytest.raises(InvalidValueError):
+        edit_note(repo, ALICE, item.id, note.id, "   ")
+    with pytest.raises(RecordNotFoundError):
+        edit_note(repo, BOB, item.id, note.id, "x")
+    with pytest.raises(RecordNotFoundError):
+        delete_note(repo, BOB, item.id, note.id)
+    delete_note(repo, ALICE, item.id, note.id)
+    assert list_notes(repo, ALICE, item.id) == []
+    with pytest.raises(RecordNotFoundError):
+        delete_note(repo, ALICE, item.id, note.id)

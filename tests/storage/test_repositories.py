@@ -242,3 +242,13 @@ def test_authors_cost_the_same_number_of_statements_however_many_there_are(
 
 def test_engine_hides_bound_parameters_in_errors() -> None:
     assert create_db_engine("postgresql+psycopg://u:p@127.0.0.1:1/x").hide_parameters is True
+
+
+def test_topic_update_stores_the_new_fields_and_rejects_a_missing_topic(session: Session) -> None:
+    repo = SqlTopicRepository(session)
+    topic = repo.add(Topic(name="A", query="a"))
+    updated = repo.update(Topic(name="B", query="b", owner_id=None, id=topic.id))
+    assert (updated.name, updated.query) == ("B", "b")
+    assert [(t.name, t.query) for t in repo.list_all()] == [("B", "b")]
+    with pytest.raises(RecordNotFoundError):
+        repo.update(Topic(name="X", query="x", id=999_999))

@@ -1,8 +1,14 @@
 import pytest
 
-from scitracker.domain.errors import PermissionDeniedError, QuotaExceededError, RecordNotFoundError
+from scitracker.domain.errors import (
+    InvalidValueError,
+    PermissionDeniedError,
+    QuotaExceededError,
+    RecordNotFoundError,
+)
+from scitracker.domain.topic import Topic
 from scitracker.domain.user import Role, User
-from scitracker.services.topics import MAX_PRIVATE_TOPICS, create_topic, delete_topic
+from scitracker.services.topics import MAX_PRIVATE_TOPICS, create_topic, delete_topic, update_topic
 from tests.services.fakes import InMemoryTopicRepository
 
 
@@ -56,3 +62,25 @@ def test_public_topics_are_deleted_by_admins_only() -> None:
 def test_deleting_a_missing_topic() -> None:
     with pytest.raises(RecordNotFoundError):
         delete_topic(InMemoryTopicRepository(), user(1), 123)
+
+
+def test_updating_a_topic_follows_the_same_access_rules_as_deleting() -> None:
+    topics = InMemoryTopicRepository()
+    alice, bob = user(1), user(2)
+    admin = user(3, Role.ADMIN)
+    mine = create_topic(topics, alice, name="A", query="q", public=False)
+    shared = create_topic(topics, admin, name="P", query="q", public=True)
+    assert mine.id is not None
+    assert shared.id is not None
+
+    assert update_topic(topics, alice, mine.id, name="B").name == "B"
+    assert topics.get(mine.id) == Topic(name="B", query="q", owner_id=1, id=mine.id)
+    with pytest.raises(RecordNotFoundError):
+        update_topic(topics, bob, mine.id, name="x")
+    with pytest.raises(PermissionDeniedError):
+        update_topic(topics, bob, shared.id, name="x")
+    with pytest.raises(RecordNotFoundError):
+        update_topic(topics, admin, 999, name="x")
+    with pytest.raises(InvalidValueError):
+        update_topic(topics, alice, mine.id, query="  ")
+    assert update_topic(topics, alice, mine.id).name == "B"  # no fields: nothing changes

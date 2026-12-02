@@ -135,6 +135,11 @@ class InMemoryTopicRepository:
     def list_owned(self, owner_id: int) -> list[Topic]:
         return [t for t in self._items.values() if t.owner_id == owner_id]
 
+    def update(self, topic: Topic) -> Topic:
+        assert topic.id is not None
+        self._items[topic.id] = replace(topic)
+        return replace(topic)
+
     def delete(self, topic_id: int) -> bool:
         return self._items.pop(topic_id, None) is not None
 
@@ -227,6 +232,14 @@ class InMemoryReadingListRepository:
         ]
         return found[:limit]
 
+    def delete(self, item_id: int, user_id: int) -> bool:
+        if self.get(item_id, user_id) is None:
+            return False
+        del self.items[item_id]
+        self.changes.pop(item_id, None)
+        self.notes.pop(item_id, None)
+        return True
+
     def history(self, item_id: int) -> list[StatusChange]:
         return list(self.changes.get(item_id, []))
 
@@ -238,6 +251,20 @@ class InMemoryReadingListRepository:
 
     def list_notes(self, item_id: int) -> list[Note]:
         return list(self.notes.get(item_id, []))
+
+    def update_note(self, item_id: int, note_id: int, text: str) -> Note | None:
+        notes = self.notes.get(item_id, [])
+        for index, note in enumerate(notes):
+            if note.id == note_id:
+                notes[index] = replace(note, text=text)
+                return notes[index]
+        return None
+
+    def delete_note(self, item_id: int, note_id: int) -> bool:
+        notes = self.notes.get(item_id, [])
+        kept = [note for note in notes if note.id != note_id]
+        self.notes[item_id] = kept
+        return len(kept) != len(notes)
 
 
 class StubStatsRepository:

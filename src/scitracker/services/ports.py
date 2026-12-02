@@ -75,6 +75,10 @@ class TopicRepository(Protocol):
 
     def list_owned(self, owner_id: int) -> list[Topic]: ...
 
+    def update(self, topic: Topic) -> Topic:
+        """Store the new name and query of an existing topic."""
+        ...
+
     def delete(self, topic_id: int) -> bool:
         """False if there was nothing to delete."""
         ...
@@ -143,11 +147,23 @@ class ReadingListRepository(Protocol):
         """Newest first (by id); only records with an id below `after_id`."""
         ...
 
+    def delete(self, item_id: int, user_id: int) -> bool:
+        """Remove the user's item with its history and notes. False if there was nothing."""
+        ...
+
     def history(self, item_id: int) -> list[StatusChange]: ...
 
     def add_note(self, note: Note) -> Note: ...
 
     def list_notes(self, item_id: int) -> list[Note]: ...
+
+    def update_note(self, item_id: int, note_id: int, text: str) -> Note | None:
+        """New text for a note of this item; None if the item has no such note."""
+        ...
+
+    def delete_note(self, item_id: int, note_id: int) -> bool:
+        """False if the item has no such note."""
+        ...
 
     def list_with_publications(
         self, user_id: int, *, status: ReadingStatus | None
