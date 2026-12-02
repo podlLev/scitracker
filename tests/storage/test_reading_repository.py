@@ -158,3 +158,23 @@ def test_delete_removes_the_item_with_its_history_and_notes(session: Session) ->
     assert repo.get(item.id, user) is None
     for table in (ReadingItemRow, StatusChangeRow, NoteRow):
         assert session.scalar(select(func.count()).select_from(table)) == 0
+
+
+def test_note_update_and_delete_are_scoped_to_their_item(session: Session) -> None:
+    repo = SqlReadingListRepository(session)
+    user = make_user(session, "a@example.com")
+    first, _ = repo.add_if_absent(user, make_pub(session, 1), T0)
+    second, _ = repo.add_if_absent(user, make_pub(session, 2), T0)
+    assert first.id is not None
+    assert second.id is not None
+    note = repo.add_note(Note(reading_item_id=first.id, text="old", created_at=T0))
+    assert note.id is not None
+
+    assert repo.update_note(second.id, note.id, "x") is None
+    assert repo.delete_note(second.id, note.id) is False
+    updated = repo.update_note(first.id, note.id, "new")
+    assert updated is not None
+    assert (updated.text, updated.created_at) == ("new", T0)
+    assert [n.text for n in repo.list_notes(first.id)] == ["new"]
+    assert repo.delete_note(first.id, note.id) is True
+    assert repo.list_notes(first.id) == []

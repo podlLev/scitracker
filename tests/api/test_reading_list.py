@@ -47,6 +47,8 @@ def test_every_endpoint_requires_authentication(client: TestClient) -> None:
     assert client.get(f"{LIST}/1/notes").status_code == 401
     assert client.get(f"{LIST}/1/history").status_code == 401
     assert client.delete(f"{LIST}/1").status_code == 401
+    assert client.patch(f"{LIST}/1/notes/1", json={"text": "x"}).status_code == 401
+    assert client.delete(f"{LIST}/1/notes/1").status_code == 401
 
 
 def test_adding_twice_returns_the_same_item(
@@ -265,3 +267,44 @@ def test_an_item_can_be_added_again_after_deletion(
     response = client.post(LIST, json={"publication_id": pub}, headers=headers)
     assert response.status_code == 201
     assert response.json()["status"] == "to_read"
+
+
+def test_a_note_can_be_edited_and_deleted(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    create_user(session, hasher, "a@example.com")
+    headers = login(client, "a@example.com")
+    item_id = add_item(client, headers, publication(session))
+    base = f"{LIST}/{item_id}/notes"
+    note = client.post(base, json={"text": "draft"}, headers=headers).json()
+
+    edited = client.patch(f"{base}/{note['id']}", json={"text": "  final  "}, headers=headers)
+    assert edited.status_code == 200
+    assert edited.json()["text"] == "final"
+    assert edited.json()["created_at"] == note["created_at"]
+    for bad in ({"text": ""}, {"text": "   "}, {}):
+        assert client.patch(f"{base}/{note['id']}", json=bad, headers=headers).status_code == 422
+
+    assert client.delete(f"{base}/{note['id']}", headers=headers).status_code == 204
+    assert client.get(base, headers=headers).json() == []
+    missing = client.delete(f"{base}/{note['id']}", headers=headers)
+    assert missing.status_code == 404
+    assert missing.json()["type"] == f"{PROBLEM}not-found"
+
+
+def test_foreign_and_mismatched_notes_cannot_be_changed(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    alice, bob = two_users(client, session, hasher)
+    first = add_item(client, alice, publication(session, 1))
+    second = add_item(client, alice, publication(session, 2))
+    note = client.post(f"{LIST}/{first}/notes", json={"text": "mine"}, headers=alice).json()
+
+    url = f"{LIST}/{first}/notes/{note['id']}"
+    assert client.patch(url, json={"text": "hacked"}, headers=bob).status_code == 404
+    assert client.delete(url, headers=bob).status_code == 404
+    wrong_item = f"{LIST}/{second}/notes/{note['id']}"  # the note belongs to another item
+    assert client.patch(wrong_item, json={"text": "x"}, headers=alice).status_code == 404
+    assert client.delete(wrong_item, headers=alice).status_code == 404
+    texts = [n["text"] for n in client.get(f"{LIST}/{first}/notes", headers=alice).json()]
+    assert texts == ["mine"]

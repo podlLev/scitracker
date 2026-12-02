@@ -2,12 +2,18 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from scitracker.domain.errors import InvalidStatusTransitionError, RecordNotFoundError
+from scitracker.domain.errors import (
+    InvalidStatusTransitionError,
+    InvalidValueError,
+    RecordNotFoundError,
+)
 from scitracker.domain.status import ReadingStatus
 from scitracker.services.reading import (
     add_note,
     add_to_reading_list,
     change_status,
+    delete_note,
+    edit_note,
     get_history,
     list_notes,
     list_reading_list,
@@ -148,3 +154,22 @@ def test_removing_a_missing_or_foreign_item_looks_the_same() -> None:
     with pytest.raises(RecordNotFoundError):
         remove_from_reading_list(repo, BOB, 999)
     assert list_reading_list(repo, ALICE).items != []  # Bob's attempt changed nothing
+
+
+def test_editing_and_deleting_a_note_checks_ownership_and_text() -> None:
+    repo, pubs = setup()
+    item = add_to_reading_list(repo, pubs, ALICE, 10, T0).item
+    assert item.id is not None
+    note = add_note(repo, ALICE, item.id, "old", T0)
+    assert note.id is not None
+    assert edit_note(repo, ALICE, item.id, note.id, "  new ").text == "new"
+    with pytest.raises(InvalidValueError):
+        edit_note(repo, ALICE, item.id, note.id, "   ")
+    with pytest.raises(RecordNotFoundError):
+        edit_note(repo, BOB, item.id, note.id, "x")
+    with pytest.raises(RecordNotFoundError):
+        delete_note(repo, BOB, item.id, note.id)
+    delete_note(repo, ALICE, item.id, note.id)
+    assert list_notes(repo, ALICE, item.id) == []
+    with pytest.raises(RecordNotFoundError):
+        delete_note(repo, ALICE, item.id, note.id)

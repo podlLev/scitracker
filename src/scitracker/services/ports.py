@@ -153,6 +153,14 @@ class ReadingListRepository(Protocol):
 
     def list_notes(self, item_id: int) -> list[Note]: ...
 
+    def update_note(self, item_id: int, note_id: int, text: str) -> Note | None:
+        """New text for a note of this item; None if the item has no such note."""
+        ...
+
+    def delete_note(self, item_id: int, note_id: int) -> bool:
+        """False if the item has no such note."""
+        ...
+
     def list_with_publications(
         self, user_id: int, *, status: ReadingStatus | None
     ) -> list[tuple[ReadingItem, Publication]]:

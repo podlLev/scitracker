@@ -247,6 +247,20 @@ class InMemoryReadingListRepository:
     def list_notes(self, item_id: int) -> list[Note]:
         return list(self.notes.get(item_id, []))
 
+    def update_note(self, item_id: int, note_id: int, text: str) -> Note | None:
+        notes = self.notes.get(item_id, [])
+        for index, note in enumerate(notes):
+            if note.id == note_id:
+                notes[index] = replace(note, text=text)
+                return notes[index]
+        return None
+
+    def delete_note(self, item_id: int, note_id: int) -> bool:
+        notes = self.notes.get(item_id, [])
+        kept = [note for note in notes if note.id != note_id]
+        self.notes[item_id] = kept
+        return len(kept) != len(notes)
+
 
 class StubStatsRepository:
     def __init__(

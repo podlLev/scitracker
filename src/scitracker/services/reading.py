@@ -4,6 +4,7 @@ from datetime import datetime
 from scitracker.domain.errors import RecordNotFoundError
 from scitracker.domain.reading import Note, ReadingItem, StatusChange
 from scitracker.domain.status import ReadingStatus
+from scitracker.domain.validation import require_text
 from scitracker.services.ports import PublicationReader, ReadingListRepository
 
 
@@ -107,3 +108,25 @@ def add_note(
 def list_notes(reading: ReadingListRepository, user_id: int, item_id: int) -> list[Note]:
     _owned(reading, user_id, item_id)
     return reading.list_notes(item_id)
+
+
+def _note_not_found(note_id: int) -> RecordNotFoundError:
+    return RecordNotFoundError(f"note {note_id} does not exist")
+
+
+def edit_note(
+    reading: ReadingListRepository, user_id: int, item_id: int, note_id: int, text: str
+) -> Note:
+    """The caller commits. Same validation as for a new note."""
+    _owned(reading, user_id, item_id)
+    cleaned = require_text(text, "note text", max_length=10_000)
+    note = reading.update_note(item_id, note_id, cleaned)
+    if note is None:
+        raise _note_not_found(note_id)
+    return note
+
+
+def delete_note(reading: ReadingListRepository, user_id: int, item_id: int, note_id: int) -> None:
+    _owned(reading, user_id, item_id)
+    if not reading.delete_note(item_id, note_id):
+        raise _note_not_found(note_id)
