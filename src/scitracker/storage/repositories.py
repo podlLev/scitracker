@@ -341,6 +341,19 @@ class SqlReadingListRepository:
             stmt = stmt.where(ReadingItemRow.id < after_id)
         return [_item_to_domain(row) for row in self._session.scalars(stmt)]
 
+    def delete(self, item_id: int, user_id: int) -> bool:
+        row = self._session.scalars(
+            select(ReadingItemRow).where(
+                ReadingItemRow.id == item_id, ReadingItemRow.user_id == user_id
+            )
+        ).first()
+        if row is None:
+            return False
+        self._session.delete(row)
+        self._session.flush()  # history and notes go away via ON DELETE CASCADE
+        self._session.expire_all()
+        return True
+
     def history(self, item_id: int) -> list[StatusChange]:
         stmt = (
             select(StatusChangeRow)

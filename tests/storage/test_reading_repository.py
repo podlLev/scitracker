@@ -11,7 +11,7 @@ from scitracker.domain.reading import Note
 from scitracker.domain.status import ReadingStatus
 from scitracker.domain.user import User
 from scitracker.services.reading import change_status
-from scitracker.storage.models import ReadingItemRow, StatusChangeRow
+from scitracker.storage.models import NoteRow, ReadingItemRow, StatusChangeRow
 from scitracker.storage.repositories import (
     SqlPublicationRepository,
     SqlReadingListRepository,
@@ -141,3 +141,20 @@ def test_list_with_publications_joins_authors_and_filters_by_status(session: Ses
     only_reading = repo.list_with_publications(alice, status=S.READING)
     assert [item.id for item, _ in only_reading] == [first.id]
     assert repo.list_with_publications(bob, status=S.DONE) == []
+
+
+def test_delete_removes_the_item_with_its_history_and_notes(session: Session) -> None:
+    repo = SqlReadingListRepository(session)
+    user, other = make_user(session, "a@example.com"), make_user(session, "b@example.com")
+    item, _ = repo.add_if_absent(user, make_pub(session, 1), T0)
+    assert item.id is not None
+    change_status(repo, user, item.id, S.READING, T0)
+    repo.add_note(Note(reading_item_id=item.id, text="n", created_at=T0))
+
+    assert repo.delete(item.id, other) is False  # someone else's item stays
+    assert repo.get(item.id, user) is not None
+    assert repo.delete(item.id, user) is True
+    assert repo.delete(item.id, user) is False  # already gone
+    assert repo.get(item.id, user) is None
+    for table in (ReadingItemRow, StatusChangeRow, NoteRow):
+        assert session.scalar(select(func.count()).select_from(table)) == 0

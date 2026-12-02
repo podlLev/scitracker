@@ -227,6 +227,14 @@ class InMemoryReadingListRepository:
         ]
         return found[:limit]
 
+    def delete(self, item_id: int, user_id: int) -> bool:
+        if self.get(item_id, user_id) is None:
+            return False
+        del self.items[item_id]
+        self.changes.pop(item_id, None)
+        self.notes.pop(item_id, None)
+        return True
+
     def history(self, item_id: int) -> list[StatusChange]:
         return list(self.changes.get(item_id, []))
 

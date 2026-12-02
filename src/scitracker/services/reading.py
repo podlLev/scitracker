@@ -66,6 +66,12 @@ def change_status(
     return item
 
 
+def remove_from_reading_list(reading: ReadingListRepository, user_id: int, item_id: int) -> None:
+    """The caller commits. History and notes of the item go with it."""
+    if not reading.delete(item_id, user_id):
+        raise _not_found(item_id)
+
+
 def list_reading_list(
     reading: ReadingListRepository,
     user_id: int,

@@ -46,6 +46,7 @@ def test_every_endpoint_requires_authentication(client: TestClient) -> None:
     assert client.post(f"{LIST}/1/notes", json={"text": "x"}).status_code == 401
     assert client.get(f"{LIST}/1/notes").status_code == 401
     assert client.get(f"{LIST}/1/history").status_code == 401
+    assert client.delete(f"{LIST}/1").status_code == 401
 
 
 def test_adding_twice_returns_the_same_item(
@@ -222,3 +223,45 @@ def test_list_filters_by_status_and_paginates_without_duplicates(
     reading = client.get(LIST, params={"status": "reading"}, headers=headers).json()
     assert [i["id"] for i in reading["items"]] == [ids[0]]
     assert client.get(LIST, params={"status": "nope"}, headers=headers).status_code == 422
+
+
+def test_deleting_an_item_removes_it_with_history_and_notes(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    create_user(session, hasher, "a@example.com")
+    headers = login(client, "a@example.com")
+    item_id = add_item(client, headers, publication(session))
+    set_status(client, headers, item_id, "reading")
+    client.post(f"{LIST}/{item_id}/notes", json={"text": "x"}, headers=headers)
+
+    response = client.delete(f"{LIST}/{item_id}", headers=headers)
+    assert response.status_code == 204
+    assert response.content == b""
+    assert client.get(LIST, headers=headers).json()["items"] == []
+    assert client.get(f"{LIST}/{item_id}/history", headers=headers).status_code == 404
+    assert client.get(f"{LIST}/{item_id}/notes", headers=headers).status_code == 404
+    again = client.delete(f"{LIST}/{item_id}", headers=headers)
+    assert again.status_code == 404
+    assert again.json()["type"] == f"{PROBLEM}not-found"
+
+
+def test_deleting_a_foreign_item_is_a_404_and_keeps_it(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    alice, bob = two_users(client, session, hasher)
+    item_id = add_item(client, alice, publication(session))
+    assert client.delete(f"{LIST}/{item_id}", headers=bob).status_code == 404
+    assert len(client.get(LIST, headers=alice).json()["items"]) == 1
+
+
+def test_an_item_can_be_added_again_after_deletion(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    create_user(session, hasher, "a@example.com")
+    headers = login(client, "a@example.com")
+    pub = publication(session)
+    first = add_item(client, headers, pub)
+    client.delete(f"{LIST}/{first}", headers=headers)
+    response = client.post(LIST, json={"publication_id": pub}, headers=headers)
+    assert response.status_code == 201
+    assert response.json()["status"] == "to_read"

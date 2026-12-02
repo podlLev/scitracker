@@ -157,6 +157,18 @@ def patch_item(
     return ReadingItemOut.from_domain(item)
 
 
+@router.delete(
+    "/{item_id}",
+    status_code=204,
+    summary="Remove an item from my reading list",
+    description="Its status history and notes are removed too. Someone else's item is a 404.",
+    responses={**PROTECTED, 404: {"model": ProblemDetails}, 422: {"model": ProblemDetails}},
+)
+def delete_item(item_id: ItemId, user: CurrentUser, repositories: Repositories) -> None:
+    service.remove_from_reading_list(repositories.reading, _uid(user), item_id)
+    repositories.commit()
+
+
 @router.get(
     "/{item_id}/history",
     response_model=list[StatusChangeOut],
