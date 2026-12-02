@@ -1,6 +1,6 @@
 import {
   $, STATUS_LABELS, api, flash, formatDate, formatDateTime, guarded, h, publicationUrl, query, start,
-} from "/ui/common.js";
+} from "/ui/js/common.js";
 
 if (!(await start({ auth: "required" }))) throw new Error("redirecting to the login page");
 

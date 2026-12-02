@@ -49,3 +49,9 @@ def mount_ui(app: FastAPI) -> None:
     app.include_router(router)
     app.mount("/ui/css", StaticFiles(directory=STATIC_DIR / "css"), name="ui-css")
     app.mount("/ui/js", StaticFiles(directory=STATIC_DIR / "js"), name="ui-js")
+    app.mount("/ui/img", StaticFiles(directory=STATIC_DIR / "img"), name="ui-img")
+
+
+@router.get("/favicon.ico")
+def favicon() -> FileResponse:
+    return FileResponse(STATIC_DIR / "img" / "favicon.svg", media_type="image/svg+xml")

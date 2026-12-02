@@ -1,6 +1,6 @@
 import {
   $, addToListControl, api, guarded, h, publicationCard, query, session, start,
-} from "/ui/common.js";
+} from "/ui/js/common.js";
 
 await start();
 

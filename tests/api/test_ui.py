@@ -58,3 +58,10 @@ def test_scripts_never_put_server_data_into_the_page_as_html() -> None:
         for token in dangerous:
             assert token not in text, f"{script.name}: {token}"
         assert 'setAttribute("style"' not in text, script.name  # blocked by the policy anyway
+
+
+def test_favicon_is_served(client: TestClient) -> None:
+    for path in ("/favicon.ico", "/ui/img/favicon.svg"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("image/svg+xml")

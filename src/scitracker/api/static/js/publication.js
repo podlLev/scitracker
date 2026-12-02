@@ -1,6 +1,6 @@
 import {
   $, addToListControl, api, externalLinks, formatDate, guarded, h, start,
-} from "/ui/common.js";
+} from "/ui/js/common.js";
 
 await start();
 

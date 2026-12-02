@@ -1,4 +1,4 @@
-import { $, STATUS_LABELS, api, guarded, h, query, start } from "/ui/common.js";
+import { $, STATUS_LABELS, api, guarded, h, query, start } from "/ui/js/common.js";
 
 if (!(await start({ auth: "required" }))) throw new Error("redirecting to the login page");
 

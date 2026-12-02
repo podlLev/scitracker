@@ -1,4 +1,4 @@
-import { $, api, guarded, h, publicationCard, query, session, start } from "/ui/common.js";
+import { $, api, guarded, h, publicationCard, query, session, start } from "/ui/js/common.js";
 
 await start();
 

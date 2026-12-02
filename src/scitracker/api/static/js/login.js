@@ -1,4 +1,4 @@
-import { $, guarded, api, flash, signIn, start, session } from "/ui/common.js";
+import { $, guarded, api, flash, signIn, start, session } from "/ui/js/common.js";
 
 await start();
 
