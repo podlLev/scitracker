@@ -8,7 +8,7 @@
 
 ## Статус
 
-Проєкт у розробці. Реалізується поетапно, через pull request.
+Усі заплановані етапи реалізовано; зміни вносяться поетапно, через pull request.
 
 - [x] Каркас проєкту, інструменти якості, CI
 - [x] Доменна модель і правила переходу статусів
@@ -50,8 +50,7 @@
 | API                     | FastAPI, Pydantic                                                                                                        |
 | Якість коду             | ruff, mypy (strict), pytest, import-linter                                                                               |
 | CI                      | GitHub Actions                                                                                                           |
-| Контейнеризація         | Docker, Docker Compose                                                                                                   |
-| Журнали                 | стандартний `logging`, власний JSON-форматер [ADR-009](docs/adr/0009-structured-logging-and-request-id.md))              |
+| Журнали                 | стандартний `logging`, власний JSON-форматер ([ADR-009](docs/adr/0009-structured-logging-and-request-id.md))             |
 | Контейнеризація         | Docker (multi-stage), Docker Compose, Caddy (HTTPS), образи в GHCR                                                       |
 | Захист і продуктивність | rate limiting ([ADR-011](docs/adr/0011-rate-limiting.md)), кеш відповідей ([ADR-012](docs/adr/0012-response-caching.md)) |
 | Метрики                 | prometheus-client ([ADR-013](docs/adr/0013-prometheus-metrics.md))                                                       |
