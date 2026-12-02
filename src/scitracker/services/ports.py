@@ -75,6 +75,10 @@ class TopicRepository(Protocol):
 
     def list_owned(self, owner_id: int) -> list[Topic]: ...
 
+    def update(self, topic: Topic) -> Topic:
+        """Store the new name and query of an existing topic."""
+        ...
+
     def delete(self, topic_id: int) -> bool:
         """False if there was nothing to delete."""
         ...

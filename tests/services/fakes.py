@@ -135,6 +135,11 @@ class InMemoryTopicRepository:
     def list_owned(self, owner_id: int) -> list[Topic]:
         return [t for t in self._items.values() if t.owner_id == owner_id]
 
+    def update(self, topic: Topic) -> Topic:
+        assert topic.id is not None
+        self._items[topic.id] = replace(topic)
+        return replace(topic)
+
     def delete(self, topic_id: int) -> bool:
         return self._items.pop(topic_id, None) is not None
 

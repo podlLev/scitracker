@@ -31,15 +31,40 @@ def create_topic(
     return topics.add(Topic(name=name, query=query, owner_id=owner_id))
 
 
-def delete_topic(topics: TopicRepository, actor: User, topic_id: int) -> None:
+def _manageable(topics: TopicRepository, actor: User, topic_id: int, action: str) -> Topic:
+    """The topic if `actor` may change it; `action` is a verb for the error message."""
     topic = topics.get(topic_id)
     if topic is None:
         raise RecordNotFoundError(f"topic {topic_id} does not exist")
     if topic.owner_id is None:  # public: administrators only
         if actor.role is not Role.ADMIN:
-            raise PermissionDeniedError("Only administrators can delete public topics.")
+            raise PermissionDeniedError(f"Only administrators can {action} public topics.")
     elif topic.owner_id != actor.id:  # someone else's private topic: do not reveal it exists
         raise RecordNotFoundError(f"topic {topic_id} does not exist")
+    return topic
+
+
+def update_topic(
+    topics: TopicRepository,
+    actor: User,
+    topic_id: int,
+    *,
+    name: str | None = None,
+    query: str | None = None,
+) -> Topic:
+    """Change the given fields only; the topic's owner and visibility never change."""
+    topic = _manageable(topics, actor, topic_id, "edit")
+    changed = Topic(
+        name=topic.name if name is None else name,
+        query=topic.query if query is None else query,
+        owner_id=topic.owner_id,
+        id=topic.id,
+    )  # the constructor applies the same validation as for a new topic
+    return topics.update(changed)
+
+
+def delete_topic(topics: TopicRepository, actor: User, topic_id: int) -> None:
+    _manageable(topics, actor, topic_id, "delete")
     topics.delete(topic_id)
 
 

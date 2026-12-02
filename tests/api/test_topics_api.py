@@ -23,6 +23,7 @@ def two_users(
 def test_creating_a_topic_requires_authentication(client: TestClient) -> None:
     assert client.post(TOPICS, json={"name": "ML", "query": "ml"}).status_code == 401
     assert client.delete(f"{TOPICS}/1").status_code == 401
+    assert client.patch(f"{TOPICS}/1", json={"name": "x"}).status_code == 401
 
 
 def test_private_topics_are_visible_only_to_their_owner(
@@ -107,3 +108,58 @@ def test_blank_topic_fields_are_rejected(
     headers = login(client, "a@example.com")
     response = client.post(TOPICS, json={"name": "  ", "query": "q"}, headers=headers)
     assert response.status_code == 422
+
+
+def test_owner_edits_only_the_given_fields(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    alice, _ = two_users(client, session, hasher)
+    topic = client.post(TOPICS, json={"name": "ML", "query": "machine learning"}, headers=alice)
+    url = f"{TOPICS}/{topic.json()['id']}"
+    renamed = client.patch(url, json={"name": " Deep learning "}, headers=alice)
+    assert renamed.status_code == 200
+    assert (renamed.json()["name"], renamed.json()["query"]) == (
+        "Deep learning",
+        "machine learning",
+    )
+    requeried = client.patch(url, json={"query": "neural networks"}, headers=alice)
+    assert (requeried.json()["name"], requeried.json()["query"]) == (
+        "Deep learning",
+        "neural networks",
+    )
+    assert requeried.json()["public"] is False
+    mine = client.get("/api/v1/me/topics", headers=alice).json()
+    assert [(t["name"], t["query"]) for t in mine] == [("Deep learning", "neural networks")]
+
+
+def test_invalid_topic_edits_are_rejected_and_change_nothing(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    alice, _ = two_users(client, session, hasher)
+    topic = client.post(TOPICS, json={"name": "ML", "query": "q"}, headers=alice).json()
+    url = f"{TOPICS}/{topic['id']}"
+    for bad in ({"name": ""}, {"query": ""}, {"name": "   "}, {"name": "x" * 201}):
+        assert client.patch(url, json=bad, headers=alice).status_code == 422
+    assert client.patch(url, json={"public": True}, headers=alice).json()["public"] is False
+    assert client.patch(f"{TOPICS}/999999", json={"name": "x"}, headers=alice).status_code == 404
+    assert client.get("/api/v1/me/topics", headers=alice).json()[0]["name"] == "ML"
+
+
+def test_foreign_and_public_topics_cannot_be_edited_by_ordinary_users(
+    client: TestClient, session: Session, hasher: Argon2PasswordHasher
+) -> None:
+    alice, bob = two_users(client, session, hasher)
+    create_user(session, hasher, "root@example.com", role=Role.ADMIN)
+    admin = login(client, "root@example.com")
+    private = client.post(TOPICS, json={"name": "Mine", "query": "q"}, headers=alice).json()
+    public = client.post(
+        TOPICS, json={"name": "Open", "query": "q", "public": True}, headers=admin
+    ).json()
+    p_url, o_url = f"{TOPICS}/{private['id']}", f"{TOPICS}/{public['id']}"
+
+    assert client.patch(p_url, json={"name": "x"}, headers=bob).status_code == 404
+    assert client.patch(o_url, json={"name": "x"}, headers=bob).status_code == 403
+    assert client.patch(p_url, json={"name": "x"}, headers=admin).status_code == 404
+    edited = client.patch(o_url, json={"name": "Open science"}, headers=admin)
+    assert edited.status_code == 200
+    assert [t["name"] for t in client.get(TOPICS).json()] == ["Open science"]  # cache refreshed

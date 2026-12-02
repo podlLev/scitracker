@@ -262,6 +262,17 @@ class SqlTopicRepository:
         self._session.flush()  # links in publication_topics go away via ON DELETE CASCADE
         return True
 
+    def update(self, topic: Topic) -> Topic:
+        row: TopicRow | None = (
+            self._session.get(TopicRow, topic.id) if topic.id is not None else None
+        )
+        if row is None:
+            raise RecordNotFoundError("topic does not exist")
+        row.name = topic.name
+        row.query = topic.query
+        self._session.flush()
+        return self._to_domain(row)
+
     def add(self, topic: Topic) -> Topic:
         row = TopicRow(name=topic.name, query=topic.query, owner_id=topic.owner_id)
         self._session.add(row)
