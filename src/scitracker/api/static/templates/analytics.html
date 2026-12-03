@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Аналітика · scitracker</title>
+    <meta name="description" content="Динаміка публікацій за темами, найпродуктивніші автори та статистика читання.">
+    <link rel="stylesheet" href="/ui/css/site.css">
+    <link rel="icon" href="/ui/img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top" id="site-header"></header>
+<main id="main" class="wrap page">
+    <h1>Аналітика</h1>
+    <h2>Моє читання</h2>
+    <div class="counts" id="reading"></div>
+
+    <h2>Публікації за темами</h2>
+    <p class="muted small">За останні 12 місяців. Оберіть тему, щоб побачити помісячну динаміку й авторів.</p>
+    <div class="card">
+        <div class="bars" id="topics"><p class="skeleton">Завантаження…</p></div>
+    </div>
+
+    <div class="two" id="detail" hidden>
+        <div class="card">
+            <h3 id="months-title">Динаміка</h3>
+            <div class="columns" id="months"></div>
+        </div>
+        <div class="card">
+            <h3>Найпродуктивніші автори</h3>
+            <ol class="authors" id="authors"></ol>
+        </div>
+    </div>
+</main>
+<footer class="footer" id="site-footer"></footer>
+<script type="module" src="/ui/js/analytics.js"></script>
+</body>
+</html>

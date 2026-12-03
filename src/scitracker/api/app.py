@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, FastAPI
 
 from scitracker import __version__
-from scitracker.api import auth, feed, health, me, publications, reading_list, stats, topics
+from scitracker.api import auth, feed, health, me, publications, reading_list, stats, topics, ui
 from scitracker.api.deps import Ping, Scope
 from scitracker.api.metrics import MetricsAccess, MetricsMiddleware
 from scitracker.api.metrics import router as metrics_router
@@ -61,4 +61,5 @@ def create_app(  # noqa: PLR0913 - composition root: every dependency is injecte
     api_v1.include_router(feed.router)
     api_v1.include_router(stats.router)
     app.include_router(api_v1)
+    ui.mount_ui(app)
     return app

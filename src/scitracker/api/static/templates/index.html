@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>scitracker: трекер наукових публікацій</title>
+    <meta name="description" content="Шукайте публікації з arXiv і Crossref та ведіть власний читацький список.">
+    <link rel="stylesheet" href="/ui/css/site.css">
+    <link rel="icon" href="/ui/img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top" id="site-header"></header>
+<main id="main">
+    <section class="hero">
+        <div class="wrap">
+            <h1>Усі наукові публікації<br>в одному місці</h1>
+            <p class="lead">Збираємо статті з arXiv і Crossref, прибираємо дублі та допомагаємо вести власний читацький
+                список: від «хочу прочитати» до «прочитано».</p>
+            <form id="hero-search" role="search">
+                <input id="hero-q" type="search" maxlength="200" placeholder="Назва публікації, наприклад attention"
+                       aria-label="Пошук за назвою">
+                <button type="submit" class="primary large btn">Знайти</button>
+            </form>
+            <div class="row" id="hero-actions"></div>
+        </div>
+    </section>
+
+    <div class="wrap">
+        <section class="block" aria-labelledby="latest-title">
+            <div class="spread"><h2 id="latest-title">Нові в каталозі</h2><a href="/catalog">Увесь каталог →</a></div>
+            <div id="latest" class="stack"><p class="skeleton">Завантаження…</p></div>
+        </section>
+
+        <section class="block" aria-labelledby="features-title">
+            <h2 id="features-title">Що тут можна робити</h2>
+            <div class="grid3">
+                <div class="card feature">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path d="m20 20-3.5-3.5"/>
+                        </svg>
+                    </div>
+                    <h3>Шукати</h3>
+                    <p class="muted">За назвою, автором і темою. Результати дедуплікуються між джерелами, а сторінки
+                        завантажуються порціями.</p>
+                </div>
+                <div class="card feature">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 4h14v17l-7-4-7 4z"/>
+                        </svg>
+                    </div>
+                    <h3>Читати за планом</h3>
+                    <p class="muted">Статуси проходять по черзі, без пропусків. Кожна зміна потрапляє в історію, а до
+                        публікації можна додавати нотатки.</p>
+                </div>
+                <div class="card feature">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>
+                        </svg>
+                    </div>
+                    <h3>Бачити динаміку</h3>
+                    <p class="muted">Скільки публікацій виходить у кожній темі щороку, хто з авторів найпродуктивніший і
+                        скільки ви вже прочитали.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="block" aria-labelledby="how-title">
+            <h2 id="how-title">Як це працює</h2>
+            <ol class="steps">
+                <li>
+                    <div><b>Зареєструйтесь.</b> <span class="muted">Потрібні лише пошта та пароль.</span></div>
+                </li>
+                <li>
+                    <div><b>Знайдіть публікацію</b> <span class="muted">у каталозі та додайте до свого списку. Повторне додавання нічого не дублює.</span>
+                    </div>
+                </li>
+                <li>
+                    <div><b>Відстежуйте прогрес.</b> <span class="muted">Почніть читати, залиште нотатки, позначте прочитаною й подивіться статистику.</span>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="block">
+            <div class="cta" id="cta"></div>
+        </section>
+    </div>
+</main>
+<footer class="footer" id="site-footer"></footer>
+<script type="module" src="/ui/js/home.js"></script>
+</body>
+</html>

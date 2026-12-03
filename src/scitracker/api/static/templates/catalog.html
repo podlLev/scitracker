@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Каталог · scitracker</title>
+    <meta name="description" content="Пошук публікацій за назвою, автором і темою.">
+    <link rel="stylesheet" href="/ui/css/site.css">
+    <link rel="icon" href="/ui/img/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="top" id="site-header"></header>
+<main id="main" class="wrap page">
+    <h1>Каталог публікацій</h1>
+    <form id="filters" class="card filters" role="search">
+        <label>Назва
+            <input id="q" type="search" maxlength="200" placeholder="наприклад, attention">
+        </label>
+        <label>Автор
+            <input id="author" type="search" maxlength="200">
+        </label>
+        <label>Тема
+            <select id="topic">
+                <option value="">Усі теми</option>
+            </select>
+        </label>
+        <label class="check" id="feed-label" hidden>
+            <input id="feed" type="checkbox"> Лише мої теми
+        </label>
+        <button type="submit" class="primary">Знайти</button>
+    </form>
+    <p class="muted small" id="summary" aria-live="polite"></p>
+    <div id="results" class="stack"></div>
+    <div class="row">
+        <button type="button" id="more" hidden>Показати ще</button>
+    </div>
+</main>
+<footer class="footer" id="site-footer"></footer>
+<script type="module" src="/ui/js/catalog.js"></script>
+</body>
+</html>
